@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+*.log
+backend/data/
+backend/reports/
+.vscode/
+*.code-workspace
+backend/scripts/configure-atlas.ps1
