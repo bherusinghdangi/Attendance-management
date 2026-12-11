@@ -7,7 +7,7 @@ const {createApp,bootstrap}=require('../app');
 test('approved attendance API',async t=>{
   const db=openDb(':memory:'),password=randomBytes(18).toString('hex'),adminEmail='admin@example.test';
   await bootstrap(db,adminEmail,password);
-  const server=createApp({db,secret:randomBytes(36).toString('hex')}).listen(0,'127.0.0.1');
+  const server=createApp({db,secret:randomBytes(36).toString('hex'),zone:'Asia/Kolkata',clock:()=>new Date('2026-12-08T19:00:00Z')}).listen(0,'127.0.0.1');
   await new Promise((resolve,reject)=>{server.once('listening',resolve);server.once('error',reject);});
   t.after(()=>new Promise(resolve=>server.close(()=>{db.close();resolve();})));
   const base='http://127.0.0.1:'+server.address().port+'/api';
@@ -46,10 +46,16 @@ test('approved attendance API',async t=>{
     await call('POST','/attendance',403,{date:'2026-12-09',status:'Present',employeeId:second.id},employeeToken);
     await call('POST','/attendance',400,{date:'2026-02-31',status:'Present'},employeeToken);
     await call('POST','/attendance',400,{date:'2026-12-09',status:'Unknown'},employeeToken);
-    record=await call('POST','/attendance',201,{date:'2026-12-09',status:'Present'},employeeToken);
+    for(const date of ['2026-12-08','2026-12-10']){
+      const error=await call('POST','/attendance',400,{date,status:'Present'},employeeToken);
+      assert.match(error.error,/only record attendance for today \(2026-12-09\)/);
+    }
+    record=await call('POST','/attendance',201,{status:'Present'},employeeToken);
     assert.equal(record.employeeId,employee.id);
+    assert.equal(record.date,'2026-12-09');
     await call('POST','/attendance',409,{date:record.date,status:'Absent'},employeeToken);
-    otherRecord=await call('POST','/attendance',201,{employeeId:second.id,date:record.date,status:'Absent'},admin);
+    otherRecord=await call('POST','/attendance',201,{employeeId:second.id,date:'2026-12-08',status:'Absent'},admin);
+    assert.equal(otherRecord.date,'2026-12-08');
   });
   await t.test('ownership and authorization',async()=>{
     await call('GET','/employees',403,undefined,employeeToken);

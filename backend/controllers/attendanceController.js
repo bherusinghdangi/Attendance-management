@@ -1,6 +1,11 @@
 const {fail}=require('../middleware/errorHandler');
 const {id,dateOf,statusOf,positive}=require('../middleware/validation');
-module.exports=function attendanceController(store){
+module.exports=function attendanceController(store,{zone='Asia/Kolkata',clock=()=>new Date()}={}){
+  const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
+  const today=()=>{
+    const parts=Object.fromEntries(formatter.formatToParts(clock()).map(({type,value})=>[type,value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  };
   const find=async req=>{
     const row=await store.record(id(req.params.id));
     if(!row||(req.user.role==='employee'&&row.employeeId!==req.user.id))fail(404,'Attendance record not found');
@@ -18,10 +23,14 @@ module.exports=function attendanceController(store){
   const create=async(req,res)=>{
     const b=req.body;
     if(req.user.role==='employee'&&Object.hasOwn(b,'employeeId'))fail(403,'Employees can only record their own attendance');
-    const who=req.user.role==='employee'?req.user.id:id(b.employeeId);
+    const self=req.user.role==='employee';
+    const current=self?today():null;
+    const date=self&&!Object.hasOwn(b,'date')?current:dateOf(b.date);
+    if(self&&date!==current)fail(400,`Employees can only record attendance for today (${current}).`);
+    const who=self?req.user.id:id(b.employeeId);
     const employee=await store.user(who);
     if(!employee?.active||employee.role!=='employee')fail(404,'Employee not found');
-    res.status(201).json(await store.createRecord({employeeId:who,date:dateOf(b.date),status:statusOf(b.status)}));
+    res.status(201).json(await store.createRecord({employeeId:who,date,status:statusOf(b.status)}));
   };
   const update=async(req,res)=>{
     const row=await find(req);

@@ -22,7 +22,7 @@ function createApp({db,secret,zone='Asia/Kolkata',clock=()=>new Date(),serveFron
   app.get('/api/health',(req,res)=>res.json({status:'ok',attendanceTimezone:zone}));
   app.use('/api/auth',authRoutes(db,secret));
   app.use('/api/employees',employeeRoutes(db,secure));
-  app.use('/api/attendance',attendanceRoutes(db,secure));
+  app.use('/api/attendance',attendanceRoutes(db,secure,{zone,clock}));
   if(serveFrontend){
     const frontend=resolve(__dirname,'../frontend/dist');
     app.use('/api',(req,res)=>res.status(404).json({error:'Route not found'}));
