@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import PasswordField from '../components/PasswordField.jsx';
 export default function Register({submit}){
   const [busy,setBusy]=useState(false);
   return <section className="panel" id="login-panel"><h2>Register as an employee</h2><form onSubmit={async e=>{
@@ -8,6 +9,6 @@ export default function Register({submit}){
   <label>Name<input name="name" required maxLength={100}/></label>
   <label>Email<input name="email" type="email" required autoComplete="username"/></label>
   <label>Department<input name="department" required maxLength={100}/></label>
-  <label>Password<input name="password" type="password" required minLength={8} autoComplete="new-password"/></label>
+  <PasswordField required minLength={8} autoComplete="new-password"/>
   <button disabled={busy}>{busy?'Registering…':'Register'}</button></form></section>;
 }
